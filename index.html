@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成语小火车 🚂（选择题版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', '微软雅黑', cursive;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: #fff;
+            border-radius: 25px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            color: #4ecdc4;
+        }
+
+        .idiom-chain {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 100px;
+            text-align: left;
+        }
+
+        .idiom-item {
+            display: inline-block;
+            background: #ffd166;
+            color: #333;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .current-idiom {
+            font-size: 1.5rem;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #38b0a9;
+        }
+
+        .option-btn:hover {
+            background: #45b7aa;
+        }
+
+        .option-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #38b0a9;
+        }
+
+        .option-btn.correct {
+            background: #06d6a0;
+            box-shadow: 0 4px 0 #04a878;
+        }
+
+        .option-btn.wrong {
+            background: #ef476f;
+            box-shadow: 0 4px 0 #d63058;
+        }
+
+        .btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #d94a4a;
+        }
+
+        .btn:hover {
+            background: #ff5252;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #d94a4a;
+        }
+
+        .message {
+            color: #ff6b6b;
+            font-size: 1.1rem;
+            margin-top: 10px;
+            min-height: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🚂 成语小火车 🚂</h1>
+        <div class="score-board">
+            <div>得分: <span id="score">0</span></div>
+            <div>接龙数: <span id="chainLength">0</span></div>
+        </div>
+
+        <div class="idiom-chain" id="idiomChain">
+            <!-- 成语链会在这里显示 -->
+        </div>
+
+        <div class="current-idiom" id="currentIdiom">点击"开始游戏"开始吧！</div>
+
+        <div class="options" id="options">
+            <!-- 选项会在这里生成 -->
+        </div>
+
+        <button class="btn" id="startBtn" onclick="startGame()">开始游戏</button>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        // 成语库：[成语, 下一个成语]
+        const idiomPairs = [
+            ["一心一意", "意气风发"],
+            ["意气风发", "发扬光大"],
+            ["发扬光大", "大海捞针"],
+            ["大海捞针", "针锋相对"],
+            ["针锋相对", "对牛弹琴"],
+            ["对牛弹琴", "琴棋书画"],
+            ["琴棋书画", "画龙点睛"],
+            ["画龙点睛", "睛目不凡"],
+            ["睛目不凡", "凡夫俗子"],
+            ["凡夫俗子", "子虚乌有"],
+            ["子虚乌有", "有目共睹"],
+            ["有目共睹", "睹物思人"],
+            ["睹物思人", "人山人海"],
+            ["人山人海", "海阔天空"],
+            ["海阔天空", "空穴来风"],
+            ["空穴来风", "风平浪静"],
+            ["风平浪静", "静影沉璧"],
+            ["静影沉璧", "璧合珠联"],
+            ["璧合珠联", "联袂而至"],
+            ["联袂而至", "至理名言"],
+            ["至理名言", "言听计从"],
+            ["言听计从", "从容不迫"],
+            ["从容不迫", "迫不及待"],
+            ["迫不及待", "待人接物"],
+            ["待人接物", "物华天宝"],
+            ["物华天宝", "宝刀未老"],
+            ["宝刀未老", "老当益壮"],
+            ["老当益壮", "壮志凌云"],
+            ["壮志凌云", "云开见日"],
+            ["云开见日", "日新月异"]
+        ];
+
+        let currentPairIndex = 0;
+        let score = 0;
+        let chainLength = 0;
+        let gameStarted = false;
+
+        const scoreEl = document.getElementById('score');
+        const chainLengthEl = document.getElementById('chainLength');
+        const idiomChainEl = document.getElementById('idiomChain');
+        const currentIdiomEl = document.getElementById('currentIdiom');
+        const optionsEl = document.getElementById('options');
+        const messageEl = document.getElementById('message');
+
+        function startGame() {
+            gameStarted = true;
+            score = 0;
+            chainLength = 0;
+            currentPairIndex = 0;
+            idiomChainEl.innerHTML = '';
+            updateScore();
+
+            // 从第一组成语开始
+            nextPair();
+            messageEl.textContent = '选择正确的成语，让小火车开起来吧！';
+        }
+
+        function nextPair() {
+            if (currentPairIndex >= idiomPairs.length) {
+                messageEl.textContent = '🎉 太棒了！你完成了所有成语接龙！';
+                gameStarted = false;
+                optionsEl.innerHTML = '';
+                currentIdiomEl.textContent = '游戏结束！';
+                return;
+            }
+
+            const [currentIdiom, correctNext] = idiomPairs[currentPairIndex];
+            const wrongOptions = getWrongOptions(correctNext);
+            const allOptions = shuffleArray([correctNext, ...wrongOptions]).slice(0, 4);
+
+            // 更新显示
+            addToChain(currentIdiom);
+            currentIdiomEl.textContent = `当前成语：${currentIdiom}`;
+            renderOptions(allOptions, correctNext);
+        }
+
+        function getWrongOptions(correct) {
+            const wrongs = [];
+            while (wrongs.length < 3) {
+                const randomPair = idiomPairs[Math.floor(Math.random() * idiomPairs.length)];
+                const wrong = randomPair[1];
+                if (wrong !== correct && !wrongs.includes(wrong)) {
+                    wrongs.push(wrong);
+                }
+            }
+            return wrongs;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function renderOptions(options, correct) {
+            optionsEl.innerHTML = '';
+            options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => checkAnswer(option, correct, btn);
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct, btn) {
+            if (!gameStarted) return;
+
+            if (selected === correct) {
+                // 答对了
+                btn.classList.add('correct');
+                score += 10;
+                chainLength++;
+                updateScore();
+                messageEl.textContent = '太棒了！答对啦 ✨';
+
+                // 延迟进入下一题
+                setTimeout(() => {
+                    currentPairIndex++;
+                    nextPair();
+                }, 1000);
+            } else {
+                // 答错了
+                btn.classList.add('wrong');
+                messageEl.textContent = '不对哦，再试一次吧 💪';
+                setTimeout(() => {
+                    btn.classList.remove('wrong');
+                }, 500);
+            }
+        }
+
+        function addToChain(idiom) {
+            const idiomItem = document.createElement('span');
+            idiomItem.className = 'idiom-item';
+            idiomItem.textContent = idiom;
+            idiomChainEl.appendChild(idiomItem);
+        }
+
+        function updateScore() {
+            scoreEl.textContent = score;
+            chainLengthEl.textContent = chainLength;
+        }
+    </script>
+</body>
+</html>
